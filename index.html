@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alo Wikipedia</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+            background-color: #f4f4f9;
+        }
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #3366cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #254a9e;
+        }
+        #hasil-pencarian {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .artikel {
+            margin-bottom: 20px;
+        }
+        .artikel h2 {
+            color: #3366cc;
+            margin-bottom: 5px;
+        }
+        .artikel p {
+            line-height: 1.6;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="text-align: center; color: #333;">Alo Wikipedia 🌐</h1>
+
+    <div class="search-container">
+        <input type="text" id="kata-kunci" placeholder="Ketik apa saja... (Contoh: Halo-halo Bandung)">
+        <button onclick="cariInformasi()">Cari</button>
+    </div>
+
+    <div id="hasil-pencarian">
+        <p style="color: #666; text-align: center;">Hasil pencarian akan muncul di sini...</p>
+    </div>
+
+    <script>
+        async function cariInformasi() {
+            const inputUser = document.getElementById('kata-kunci').value.trim();
+            const tempatHasil = document.getElementById('hasil-pencarian');
+
+            if (inputUser === "") {
+                tempatHasil.innerHTML = "<p style='color: red;'>Ketik sesuatu dulu, Bro!</p>";
+                return;
+            }
+
+            tempatHasil.innerHTML = "<p style='text-align: center;'>Sedang mencari informasi lengkap...</p>";
+
+            // KUNCI UTAMA 1: encodeURIComponent mengubah spasi menjadi karakter yang aman untuk URL
+            const kataKunciAman = encodeURIComponent(inputUser);
+
+            // KUNCI UTAMA 2: Menggunakan API Wikipedia Bahasa Indonesia ('id') dengan format query search terdekat
+            const urlApi = `https://id.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts&generator=search&gsrsearch=${kataKunciAman}&gsrlimit=1&exintro=0&explaintext=1`;
+
+            try {
+                const respon = await fetch(urlApi);
+                const data = await respon.json();
+
+                // Cek apakah ada data yang ditemukan
+                if (data.query && data.query.pages) {
+                    const pages = data.query.pages;
+                    const pageId = Object.keys(pages)[0];
+                    const artikel = pages[pageId];
+
+                    // Tampilkan judul dan SEMUA informasi teks yang didapat
+                    tempatHasil.innerHTML = `
+                        <div class="artikel">
+                            <h2>${artikel.title}</h2>
+                            <hr>
+                            <p>${artikel.extract.replace(/\n/g, '<br><br>')}</p>
+                        </div>
+                    `;
+                } else {
+                    // Jika tidak ketemu judul yang pas, infokan tidak ada hasil terdekat
+                    tempatHasil.innerHTML = `<p style='color: red; text-align: center;'>Informasi untuk "${inputUser}" tidak ditemukan. Coba kata kunci lain!</p>`;
+                }
+            } catch (error) {
+                console.error(error);
+                tempatHasil.innerHTML = "<p style='color: red; text-align: center;'>Gagal terhubung ke Wikipedia. Periksa koneksi internet lu.</p>";
+            }
+        }
+
+        // Fitur tambahan: Bisa cari hanya dengan menekan tombol Enter di keyboard
+        document.getElementById('kata-kunci').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                cariInformasi();
+            }
+        });
+    </script>
+
+</body>
+</html>
